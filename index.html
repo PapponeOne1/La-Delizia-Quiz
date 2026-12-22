@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Delizia Caffè — Price Memorization Quiz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F7F1E6',
+              200: '#EDE2CE',
+            },
+            espresso: {
+              700: '#4A3222',
+              800: '#332015',
+              900: '#21140C',
+            },
+            amberwarm: {
+              500: '#C87D28',
+              600: '#AD681B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Subtle custom scrollbar for category chips and modal */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.97); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-cream-50 text-espresso-900 font-sans min-h-screen flex flex-col selection:bg-amberwarm-500/20 selection:text-espresso-900">
+
+  <!-- Header -->
+  <header class="bg-espresso-900 text-cream-50 shadow-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Minimal Coffee Cup Icon (SVG) -->
+        <div class="w-10 h-10 rounded-xl bg-amberwarm-500/20 border border-amberwarm-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amberwarm-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 8h1a4 4 0 110 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8zM6 2v2M10 2v2M14 2v2" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight truncate">La Delizia Caffè</h1>
+          <p class="text-xs text-cream-200/80 truncate">61 Chelsea Manor Street, London</p>
+        </div>
+      </div>
+
+      <!-- Cheat Sheet / Menu Modal Toggle -->
+      <button
+        id="openMenuBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream-50/10 hover:bg-cream-50/20 active:bg-cream-50/25 border border-cream-50/15 text-cream-50 text-xs sm:text-sm font-medium transition shrink-0"
+      >
+        <svg class="w-4 h-4 text-amberwarm-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 sm:py-7 flex flex-col gap-5">
+
+    <!-- Category Filter Chips -->
+    <section aria-label="Category filter" class="flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-espresso-700/70">Categories</span>
+        <button
+          id="shuffleRestartBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-amberwarm-600 hover:text-espresso-900 px-2.5 py-1 rounded-lg hover:bg-cream-200/60 transition"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Shuffle / Restart
+        </button>
+      </div>
+      <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <section aria-label="Quiz statistics" class="bg-white rounded-2xl border border-cream-200 p-4 shadow-sm flex flex-col gap-3">
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div class="bg-cream-50 rounded-xl py-2 px-1 border border-cream-200/60">
+          <div id="statProgressText" class="text-sm sm:text-base font-bold text-espresso-900">0/0</div>
+          <div class="text-[10px] sm:text-xs font-medium text-espresso-700/70">Progress</div>
+        </div>
+        <div class="bg-cream-50 rounded-xl py-2 px-1 border border-cream-200/60">
+          <div id="statScore" class="text-sm sm:text-base font-bold text-espresso-900">0</div>
+          <div class="text-[10px] sm:text-xs font-medium text-espresso-700/70">Score</div>
+        </div>
+        <div class="bg-cream-50 rounded-xl py-2 px-1 border border-cream-200/60">
+          <div id="statAccuracy" class="text-sm sm:text-base font-bold text-espresso-900">0%</div>
+          <div class="text-[10px] sm:text-xs font-medium text-espresso-700/70">Accuracy</div>
+        </div>
+        <div class="bg-cream-50 rounded-xl py-2 px-1 border border-cream-200/60">
+          <div id="statStreak" class="text-sm sm:text-base font-bold text-amberwarm-600">0</div>
+          <div class="text-[10px] sm:text-xs font-medium text-espresso-700/70">Streak</div>
+        </div>
+      </div>
+      <!-- Progress Bar -->
+      <div class="w-full h-2.5 bg-cream-100 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-amberwarm-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- Quiz Card -->
+    <section id="quizCard" class="bg-white rounded-3xl border border-cream-200 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+      <!-- Top Badge & Question Number -->
+      <div class="flex items-center justify-between gap-2">
+        <span id="itemCategoryBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-espresso-700 border border-cream-200">
+          Category
+        </span>
+        <span id="questionCounter" class="text-xs font-semibold text-espresso-700/70">
+          Question 1 of 40
+        </span>
+      </div>
+
+      <!-- Prompt -->
+      <div class="text-center py-2 sm:py-4 flex flex-col gap-2">
+        <p class="text-xs font-semibold uppercase tracking-widest text-amberwarm-600">What is the price of</p>
+        <h2 id="itemName" class="font-serif text-2xl sm:text-4xl font-bold text-espresso-900 leading-tight">
+          Loading...
+        </h2>
+        <p id="itemNote" class="text-sm text-espresso-700/75 max-w-md mx-auto min-h-[1.25rem]">
+          <!-- Optional ingredients / subtle hint shown after answering -->
+        </p>
+      </div>
+
+      <!-- Input Form -->
+      <form id="answerForm" class="flex flex-col gap-3 max-w-md w-full mx-auto" novalidate>
+        <label for="priceInput" class="sr-only">Enter price in GBP</label>
+        <div class="relative flex items-center">
+          <span class="absolute left-4 text-xl font-semibold text-espresso-700/60 select-none">£</span>
+          <input
+            id="priceInput"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 3.50 or 40p"
+            class="w-full pl-10 pr-4 py-4 text-xl sm:text-2xl font-semibold text-center rounded-2xl border-2 border-cream-200 bg-cream-50 text-espresso-900 placeholder:text-espresso-700/35 focus:outline-none focus:border-amberwarm-500 focus:bg-white transition"
+          />
+        </div>
+        <button
+          id="submitBtn"
+          type="submit"
+          class="w-full py-3.5 px-6 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-[0.99] text-cream-50 font-semibold text-base shadow-sm transition cursor-pointer"
+        >
+          Check Price
+        </button>
+      </form>
+
+      <!-- Feedback Box (Hidden initially) -->
+      <div id="feedbackBox" class="hidden max-w-md w-full mx-auto rounded-2xl p-4 border animate-pop">
+        <div class="flex items-start gap-3">
+          <div id="feedbackIcon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+            <!-- Icon injected by JS -->
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 id="feedbackTitle" class="font-bold text-base">Correct!</h3>
+            <p id="feedbackDetail" class="text-sm mt-0.5"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Hint -->
+      <p id="keyboardHint" class="text-center text-xs text-espresso-700/50">
+        Tip: Press <kbd class="px-1.5 py-0.5 rounded bg-cream-100 border border-cream-200 font-mono text-[11px] text-espresso-700">Enter</kbd> to submit, and <kbd class="px-1.5 py-0.5 rounded bg-cream-100 border border-cream-200 font-mono text-[11px] text-espresso-700">Enter</kbd> again for the next item.
+      </p>
+    </section>
+
+    <!-- Round Complete Card (Hidden initially) -->
+    <section id="summaryCard" class="hidden bg-white rounded-3xl border border-cream-200 shadow-sm p-6 sm:p-10 text-center flex-col items-center gap-5 animate-pop">
+      <div class="w-16 h-16 rounded-2xl bg-amberwarm-500/15 border border-amberwarm-500/30 flex items-center justify-center">
+        <svg class="w-8 h-8 text-amberwarm-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">Round Complete!</h2>
+        <p id="summarySubtitle" class="text-sm text-espresso-700/75 mt-1">Great shift practice at La Delizia Caffè.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 w-full max-w-sm">
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div id="sumScore" class="text-xl font-bold text-espresso-900">0/0</div>
+          <div class="text-xs text-espresso-700/70">Correct</div>
+        </div>
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div id="sumAccuracy" class="text-xl font-bold text-amberwarm-600">0%</div>
+          <div class="text-xs text-espresso-700/70">Accuracy</div>
+        </div>
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div id="sumMissed" class="text-xl font-bold text-red-600">0</div>
+          <div class="text-xs text-espresso-700/70">Missed</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 w-full max-w-sm pt-2">
+        <button
+          id="retryMissedBtn"
+          type="button"
+          class="hidden flex-1 py-3 px-4 rounded-2xl bg-amberwarm-500 hover:bg-amberwarm-600 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+        >
+          Retry Missed Items
+        </button>
+        <button
+          id="playAgainBtn"
+          type="button"
+          class="flex-1 py-3 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 text-cream-50 font-semibold text-sm shadow-sm transition cursor-pointer"
+        >
+          Play Again (Shuffle)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-4 text-center text-xs text-espresso-700/50">
+    La Delizia Caffè • Interactive Staff Price Quiz
+  </footer>
+
+  <!-- Cheat Sheet / Full Menu Modal -->
+  <div id="menuModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso-900/60 backdrop-blur-sm">
+    <div class="bg-cream-50 rounded-3xl border border-cream-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-pop">
+      <!-- Modal Header -->
+      <div class="bg-espresso-900 text-cream-50 px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="font-serif text-xl font-bold">La Delizia Caffè — Full Menu</h2>
+          <p class="text-xs text-cream-200/80">Cheat sheet • All prices in GBP (£)</p>
+        </div>
+        <button
+          id="closeMenuBtn"
+          type="button"
+          aria-label="Close menu"
+          class="w-9 h-9 rounded-xl bg-cream-50/10 hover:bg-cream-50/20 flex items-center justify-center text-cream-50 transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <!-- Modal Body -->
+      <div id="menuModalBody" class="p-5 overflow-y-auto flex-1 flex flex-col gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Complete La Delizia Caffè menu data
+    const MENU_ITEMS = [
+      // Caffè
+      { name: 'Espresso', category: 'Caffè', price: 2.90, note: '' },
+      { name: 'Double Espresso', category: 'Caffè', price: 3.50, note: '' },
+      { name: 'Americano (Hot)', category: 'Caffè', price: 2.90, note: 'Hot version' },
+      { name: 'Iced Americano', category: 'Caffè', price: 3.10, note: 'Iced version (+20p vs hot)' },
+      { name: 'Cappuccino (Hot)', category: 'Caffè', price: 3.70, note: 'Hot version' },
+      { name: 'Iced Cappuccino', category: 'Caffè', price: 4.00, note: 'Iced version (+30p vs hot)' },
+      { name: 'Caffè Latte (Hot)', category: 'Caffè', price: 3.70, note: 'Hot version' },
+      { name: 'Iced Caffè Latte', category: 'Caffè', price: 4.00, note: 'Iced version (+30p vs hot)' },
+      { name: 'Double Macchiato', category: 'Caffè', price: 3.50, note: '' },
+      { name: 'Single Macchiato', category: 'Caffè', price: 2.90, note: '' },
+      { name: 'Flat White (Hot)', category: 'Caffè', price: 3.50, note: 'Hot version' },
+      { name: 'Iced Flat White', category: 'Caffè', price: 3.80, note: 'Iced version (+30p vs hot)' },
+
+      // Other (Hot Chocolate & Add-ons)
+      { name: 'Alternative Milk / Syrup (add-on)', category: 'Other', price: 0.40, note: 'Add-on (+40p)' },
+      { name: 'Italian Hot Chocolate', category: 'Other', price: 4.50, note: '' },
+
+      // Tea Selection
+      { name: 'Earl Grey', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'English Breakfast', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'Green Tea', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'Peppermint', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'Chamomile', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'Fresh Mint', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+      { name: 'Lemon & Ginger', category: 'Tea Selection', price: 2.90, note: 'All teas are £2.90' },
+
+      // Soft Drinks
+      { name: 'Sparkling / Still Water (500cl)', category: 'Soft Drinks', price: 3.20, note: '' },
+      { name: 'Apple / Orange Juice', category: 'Soft Drinks', price: 3.20, note: 'Standard bottled/chilled juice' },
+      { name: 'Coke / Diet Coke / Coke Zero', category: 'Soft Drinks', price: 3.50, note: '' },
+      { name: 'Aranciata / Limonata', category: 'Soft Drinks', price: 3.50, note: '' },
+      { name: 'Freshly Squeezed Orange Juice', category: 'Soft Drinks', price: 4.00, note: 'Freshly squeezed' },
+
+      // Smoothies
+      { name: 'Triple Berry', category: 'Smoothies', price: 5.80, note: 'Blackberry, raspberry, strawberry' },
+      { name: 'Strawberry Lush', category: 'Smoothies', price: 5.80, note: 'Strawberry and banana' },
+      { name: 'Passion Twist', category: 'Smoothies', price: 5.80, note: 'Passion fruit, mango, pineapple' },
+      { name: 'Coco Oasis', category: 'Smoothies', price: 5.80, note: 'Coconut, pineapple, mango, lime' },
+      { name: 'Avo Vitality', category: 'Smoothies', price: 5.80, note: 'Avocado, spinach, mango, ginger' },
+      { name: 'Green Fuel', category: 'Smoothies', price: 5.80, note: 'Mango, kale, spinach' },
+
+      // Pastries
+      { name: 'Plain Croissant', category: 'Pastries', price: 3.20, note: '' },
+      { name: 'Almond Croissant', category: 'Pastries', price: 3.50, note: '' },
+      { name: 'Pain Au Chocolate', category: 'Pastries', price: 3.50, note: '' },
+      { name: 'Pain Aux Raisin', category: 'Pastries', price: 3.90, note: '' },
+      { name: 'Ham & Cheese Croissant', category: 'Pastries', price: 4.50, note: '' },
+
+      // Sandwiches
+      { name: 'Il Malandrino', category: 'Sandwiches', price: 7.90, note: 'Tuna, capers, tomato paste, olives, onions, cucumber' },
+      { name: 'Il Muratore', category: 'Sandwiches', price: 8.50, note: 'Parma ham, mozzarella cheese, tomato' },
+      { name: 'Lo Sfumato', category: 'Sandwiches', price: 8.50, note: 'Smoked salmon, avocado, cream cheese, rocket' },
+    ];
+
+    const CATEGORIES = ['All', 'Caffè', 'Tea Selection', 'Soft Drinks', 'Smoothies', 'Pastries', 'Sandwiches', 'Other'];
+
+    // State
+    let selectedCategory = 'All';
+    let deck = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answeredCount = 0;
+    let streak = 0;
+    let missedItems = [];
+    let isShowingFeedback = false;
+
+    // DOM Elements
+    const categoryChipsEl = document.getElementById('categoryChips');
+    const shuffleRestartBtn = document.getElementById('shuffleRestartBtn');
+    const statProgressText = document.getElementById('statProgressText');
+    const statScore = document.getElementById('statScore');
+    const statAccuracy = document.getElementById('statAccuracy');
+    const statStreak = document.getElementById('statStreak');
+    const progressBar = document.getElementById('progressBar');
+
+    const quizCard = document.getElementById('quizCard');
+    const itemCategoryBadge = document.getElementById('itemCategoryBadge');
+    const questionCounter = document.getElementById('questionCounter');
+    const itemNameEl = document.getElementById('itemName');
+    const itemNoteEl = document.getElementById('itemNote');
+    const answerForm = document.getElementById('answerForm');
+    const priceInput = document.getElementById('priceInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackDetail = document.getElementById('feedbackDetail');
+
+    const summaryCard = document.getElementById('summaryCard');
+    const summarySubtitle = document.getElementById('summarySubtitle');
+    const sumScore = document.getElementById('sumScore');
+    const sumAccuracy = document.getElementById('sumAccuracy');
+    const sumMissed = document.getElementById('sumMissed');
+    const retryMissedBtn = document.getElementById('retryMissedBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    const menuModal = document.getElementById('menuModal');
+    const openMenuBtn = document.getElementById('openMenuBtn');
+    const closeMenuBtn = document.getElementById('closeMenuBtn');
+    const menuModalBody = document.getElementById('menuModalBody');
+
+    // Helpers
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatGBP(num) {
+      return `£${num.toFixed(2)}`;
+    }
+
+    /**
+     * Parses user input into a numeric GBP price.
+     * Supports: "3.50", "3.5", "£3.50", "3,50", "0.40", ".40", "40p", "£0.40"
+     */
+    function parsePriceInput(raw) {
+      if (!raw) return NaN;
+      let cleaned = raw.trim().toLowerCase().replace(/\s+/g, '');
+      // Handle pence suffix like "40p"
+      const isPence = cleaned.endsWith('p');
+      if (isPence) {
+        cleaned = cleaned.slice(0, -1).replace(',', '.');
+        const val = parseFloat(cleaned);
+        return Number.isFinite(val) ? val / 100 : NaN;
+      }
+      // Strip £ symbol and normalize comma decimal separator
+      cleaned = cleaned.replace(/£/g, '').replace(',', '.');
+      if (!/^\d*\.?\d+$/.test(cleaned)) return NaN;
+      const val = parseFloat(cleaned);
+      return Number.isFinite(val) ? val : NaN;
+    }
+
+    // Render Category Chips
+    function renderCategoryChips() {
+      categoryChipsEl.innerHTML = '';
+      CATEGORIES.forEach((cat) => {
+        const btn = document.createElement('button');
+        const active = cat === selectedCategory;
+        btn.type = 'button';
+        btn.textContent = cat;
+        btn.className = active
+          ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-espresso-900 text-cream-50 shadow-sm shrink-0 transition cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white text-espresso-700 border border-cream-200 hover:bg-cream-100 shrink-0 transition cursor-pointer';
+        btn.addEventListener('click', () => {
+          selectedCategory = cat;
+          renderCategoryChips();
+          startRound();
+        });
+        categoryChipsEl.appendChild(btn);
+      });
+    }
+
+    // Update Stats UI
+    function updateStats() {
+      const total = deck.length;
+      const accuracy = answeredCount > 0 ? Math.round((score / answeredCount) * 100) : 0;
+      statProgressText.textContent = `${answeredCount}/${total}`;
+      statScore.textContent = `${score}`;
+      statAccuracy.textContent = `${accuracy}%`;
+      statStreak.textContent = `${streak}`;
+      const pct = total > 0 ? (answeredCount / total) * 100 : 0;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    // Start a fresh round (or custom deck for retrying missed items)
+    function startRound(customItems = null) {
+      const source = customItems
+        ? customItems
+        : selectedCategory === 'All'
+          ? MENU_ITEMS
+          : MENU_ITEMS.filter((item) => item.category === selectedCategory);
+
+      deck = shuffleArray(source);
+      currentIndex = 0;
+      score = 0;
+      answeredCount = 0;
+      streak = 0;
+      missedItems = [];
+      isShowingFeedback = false;
+
+      summaryCard.classList.add('hidden');
+      summaryCard.classList.remove('flex');
+      quizCard.classList.remove('hidden');
+
+      updateStats();
+      showCurrentQuestion();
+    }
+
+    // Display the current item
+    function showCurrentQuestion() {
+      if (currentIndex >= deck.length) {
+        showSummary();
+        return;
+      }
+
+      const item = deck[currentIndex];
+      isShowingFeedback = false;
+
+      itemCategoryBadge.textContent = item.category;
+      questionCounter.textContent = `Question ${currentIndex + 1} of ${deck.length}`;
+      itemNameEl.textContent = item.name;
+      // Show subtle hint if it's an add-on or keep ingredients revealed after answering
+      itemNoteEl.textContent = item.note ? '' : '';
+
+      priceInput.value = '';
+      priceInput.disabled = false;
+      submitBtn.textContent = 'Check Price';
+      submitBtn.className = 'w-full py-3.5 px-6 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-[0.99] text-cream-50 font-semibold text-base shadow-sm transition cursor-pointer';
+
+      feedbackBox.classList.add('hidden');
+      priceInput.focus();
+    }
+
+    // Handle Answer Submission / Next Question
+    function handleSubmit(e) {
+      if (e) e.preventDefault();
+
+      // If feedback is already showing, move to next question
+      if (isShowingFeedback) {
+        currentIndex += 1;
+        showCurrentQuestion();
+        return;
+      }
+
+      const raw = priceInput.value.trim();
+      const parsed = parsePriceInput(raw);
+
+      if (Number.isNaN(parsed)) {
+        // Gentle inline validation without alert()
+        priceInput.classList.add('border-red-500');
+        setTimeout(() => priceInput.classList.remove('border-red-500'), 700);
+        priceInput.focus();
+        return;
+      }
+
+      const item = deck[currentIndex];
+      const isCorrect = Math.abs(parsed - item.price) < 0.001;
+
+      isShowingFeedback = true;
+      answeredCount += 1;
+      priceInput.disabled = true;
+
+      if (isCorrect) {
+        score += 1;
+        streak += 1;
+        feedbackBox.className = 'max-w-md w-full mx-auto rounded-2xl p-4 border bg-emerald-50 border-emerald-200 text-emerald-900 animate-pop';
+        feedbackIcon.className = 'w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-emerald-600 text-white';
+        feedbackIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+        feedbackTitle.textContent = `Correct! ${formatGBP(item.price)}`;
+        feedbackDetail.textContent = item.note ? item.note : 'Spot on — keep it up!';
+      } else {
+        streak = 0;
+        missedItems.push(item);
+        feedbackBox.className = 'max-w-md w-full mx-auto rounded-2xl p-4 border bg-red-50 border-red-200 text-red-900 animate-pop';
+        feedbackIcon.className = 'w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-red-600 text-white';
+        feedbackIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        feedbackTitle.textContent = `Not quite — it's ${formatGBP(item.price)}`;
+        feedbackDetail.textContent = `You entered ${formatGBP(parsed)}${item.note ? ' • ' + item.note : ''}`;
+      }
+
+      if (item.note) {
+        itemNoteEl.textContent = item.note;
+      }
+
+      feedbackBox.classList.remove('hidden');
+      submitBtn.textContent = currentIndex + 1 < deck.length ? 'Next Question →' : 'See Round Results →';
+      submitBtn.className = 'w-full py-3.5 px-6 rounded-2xl bg-amberwarm-500 hover:bg-amberwarm-600 active:scale-[0.99] text-white font-semibold text-base shadow-sm transition cursor-pointer';
+      submitBtn.focus();
+
+      updateStats();
+    }
+
+    // Show Summary Card
+    function showSummary() {
+      quizCard.classList.add('hidden');
+      summaryCard.classList.remove('hidden');
+      summaryCard.classList.add('flex');
+
+      const total = deck.length;
+      const accuracy = total > 0 ? Math.round((score / total) * 100) : 0;
+
+      sumScore.textContent = `${score}/${total}`;
+      sumAccuracy.textContent = `${accuracy}%`;
+      sumMissed.textContent = `${missedItems.length}`;
+
+      if (missedItems.length === 0) {
+        summarySubtitle.textContent = 'Perfect round! You nailed every single price.';
+        retryMissedBtn.classList.add('hidden');
+      } else {
+        summarySubtitle.textContent = `Nice work! Retry the ${missedItems.length} missed item${missedItems.length === 1 ? '' : 's'} to lock them in.`;
+        retryMissedBtn.classList.remove('hidden');
+      }
+    }
+
+    // Populate Cheat Sheet Modal
+    function renderCheatSheet() {
+      const grouped = {};
+      MENU_ITEMS.forEach((item) => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      menuModalBody.innerHTML = '';
+      Object.entries(grouped).forEach(([category, items]) => {
+        const section = document.createElement('div');
+        section.className = 'bg-white rounded-2xl border border-cream-200 overflow-hidden';
+
+        const heading = document.createElement('div');
+        heading.className = 'bg-cream-100/80 px-4 py-2.5 border-b border-cream-200 font-serif font-bold text-espresso-900 text-base';
+        heading.textContent = category;
+        section.appendChild(heading);
+
+        const list = document.createElement('div');
+        list.className = 'divide-y divide-cream-100';
+
+        items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'px-4 py-2.5 flex items-start justify-between gap-3';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-medium text-sm text-espresso-900">${item.name}</div>
+              ${item.note ? `<div class="text-xs text-espresso-700/65 mt-0.5">${item.note}</div>` : ''}
+            </div>
+            <div class="font-bold text-sm text-amberwarm-600 shrink-0">${formatGBP(item.price)}</div>
+          `;
+          list.appendChild(row);
+        });
+
+        section.appendChild(list);
+        menuModalBody.appendChild(section);
+      });
+    }
+
+    // Event Listeners
+    answerForm.addEventListener('submit', handleSubmit);
+
+    // Allow pressing Enter even when the input is disabled (after submitting)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menuModal.classList.contains('hidden')) {
+        menuModal.classList.add('hidden');
+        return;
+      }
+      if (e.key === 'Enter' && isShowingFeedback && menuModal.classList.contains('hidden') && !quizCard.classList.contains('hidden')) {
+        if (document.activeElement !== submitBtn) {
+          e.preventDefault();
+          handleSubmit();
+        }
+      }
+    });
+
+    shuffleRestartBtn.addEventListener('click', () => startRound());
+    playAgainBtn.addEventListener('click', () => startRound());
+    retryMissedBtn.addEventListener('click', () => startRound(missedItems));
+
+    openMenuBtn.addEventListener('click', () => menuModal.classList.remove('hidden'));
+    closeMenuBtn.addEventListener('click', () => menuModal.classList.add('hidden'));
+    menuModal.addEventListener('click', (e) => {
+      if (e.target === menuModal) menuModal.classList.add('hidden');
+    });
+
+    // Initialize
+    renderCategoryChips();
+    renderCheatSheet();
+    startRound();
+  </script>
+</body>
+</html>
